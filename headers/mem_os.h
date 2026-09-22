@@ -10,8 +10,17 @@
 //include stdlib pour definition du type size_t
 #include <stdlib.h>
 
-//Definie la structure the bloc libre
+//Definie la structure  bloc libre
+
 typedef struct mem_free_block_s mem_free_block_t;
+
+struct mem_free_block_s {
+    size_t size;
+    mem_free_block_t* next;
+    //canari
+};
+
+
 
 /* -----------------------------------------------*/
 /* Interface de gestion de votre allocateur       */
