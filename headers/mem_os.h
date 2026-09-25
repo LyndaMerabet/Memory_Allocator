@@ -10,9 +10,7 @@
 //include stdlib pour definition du type size_t
 #include <stdlib.h>
 
-
-
-
+typedef struct mem_free_block_s mem_free_block_t;
 
 /* -----------------------------------------------*/
 /* Interface de gestion de votre allocateur       */
