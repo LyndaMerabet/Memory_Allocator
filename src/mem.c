@@ -296,7 +296,7 @@ void mem_show(void (*print)(void *, size_t, int free)) {
 
 		//sinon c'est un block occupe on fait la même chose que pour un block libre mais on rajoute la taille de l'entete en plus du blockoccupe à taille de l'espace et on print avec 0 
 		else{
-			block_occupe= (mem_free_block_t *) parcourir_espace;
+			block_occupe= (mem_alloc_block_t *) parcourir_espace;
 			taille_espace= block_occupe-> tailleBlocOccuppe +sizeof(mem_alloc_block_t);
 			print(parcourir_espace, taille_espace,0);
 			parcourir_espace= parcourir_espace+taille_espace;
