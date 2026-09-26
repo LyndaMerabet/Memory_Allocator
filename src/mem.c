@@ -249,12 +249,60 @@ void mem_free(void *zone) {
 //-------------------------------------------------------------
 void mem_show(void (*print)(void *, size_t, int free)) {
 	
-	//debut_espace = (char *)debut_espace + sizeof(allocateur_t);
+
+	//on définit deux pointeur celui du début de la mémoire et celui de la fin	
+	char *debut_espace= (char *) mem_space_get_addr()+ sizeof(allocateur_t);
+	char *fin_espace= (char *) mem_space_get_addr()+ mem_space_get_size();
+
+	//on définit un pointeur égal à celui de début pour parcourir tout l'espace mémoire
+	char *parcourir_espace= debut_espace;
+
+	//on définit deux pointeurs celui d'un bloc libre et celui d'un block occupé
+	mem_free_block_t *block_libre;
+	mem_alloc_block_t *block_occupe;
+
+	//on définit un entier qui dit si oui ou non la zone est libre avec 0 ou 1
+	int espace_libre;
+
+	//on définit la taille de l'espace où l'on est
+	size_t taille_espace;
+
+
+	//on fait une boucle pour parcourir tout l'espace
+	while(parcourir_espace<fin_espace){
+
+		// on suppose que l'adresse est occupé au début de chaque boucle
+		espace_libre= 0;
+
+		//on se met au début de la liste des block free pour voir si parcourir_espace en fait partie
+		block_libre= allocateur ->free_list;
+
+		// on fait une boucle pour parcourir tout les block libre 
+		while(block_libre != NULL){
+			//si parcourir_espace est à la même adresse qu'un block libre alors on dit que que l'espace est libre en attribuant 1 à espace libre
+			if (parcourir_espace == (char *) block_libre ){
+				espace_libre= 1;
+			}
+			block_libre= block_libre->next;
+		}
+		
+		//si c'est un bloc libre alors on associe l'adresse de de parcourir espace au block libre et on regarde sa taille puis on le print avec 1 et on rajoute la taille de l'espace à parcourir pour continuer la boucle
+		if (espace_libre == 1){
+			block_libre= (mem_free_block_t *) parcourir_espace;
+			taille_espace= block_libre->size;
+			print(parcourir_espace, taille_espace,1);
+			parcourir_espace= parcourir_espace+taille_espace;
+		}
+
+		//sinon c'est un block occupe on fait la même chose que pour un block libre mais on rajoute la taille de l'entete en plus du blockoccupe à taille de l'espace et on print avec 0 
+		else{
+			block_occupe= (mem_free_block_t *) parcourir_espace;
+			taille_espace= block_occupe-> tailleBlocOccuppe +sizeof(mem_alloc_block_t);
+			print(parcourir_espace, taille_espace,0);
+			parcourir_espace= parcourir_espace+taille_espace;
+		}
+	}
 	
-	//structure dbeut_espace->
-	
-	
-	assert(! "NOT IMPLEMENTED !");
 }
 
 //-------------------------------------------------------------
