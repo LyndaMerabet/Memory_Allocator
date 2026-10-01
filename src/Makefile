@@ -23,9 +23,6 @@ LIB_DIR=../libs
 
 PROGRAMS=mem_shell libmalloc.so libmalloc_core_static.a 
 
-//CFLAGS+= -DDEBUG
-
-
 .PHONY: all place_libs
 
 all: $(PROGRAMS) place_libs

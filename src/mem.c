@@ -42,8 +42,6 @@ mem_free_block_t *ptrPrecedent =NULL;
 //pointeur sur le début de la méoire qu'on peut allouer/libérer (zone apres le header)
 void *debut_espace; 
 
-//pointeur sur la fin de la méoire qu'on peut allouer/libérer (zone apres le header)
-void *fin_espace;
 //-------------------------------------------------------------
 // mem_init
 //-------------------------------------------------------------
@@ -55,7 +53,6 @@ void *fin_espace;
 
 void mem_init() {
 	debut_espace = mem_space_get_addr();
-	fin_espace= (char *)mem_space_get_addr() + mem_space_get_size();
 	adr_max_size = mem_space_get_size();
 
     allocateur = (allocateur_t *) debut_espace; 
@@ -88,17 +85,17 @@ int verifierTaille(size_t tailleBlocaAllouer, size_t size){
 mem_alloc_block_t* mem_init_blocAllouer(mem_free_block_t *block, size_t size  ){
 		ptr = allocateur -> free_list;
 		ptrPrecedent = ptr;
+		size_t ancienne_taille = block->size;
+		mem_free_block_t *nouveau;
 
-	// on calcule la taille du block free - la taille de la taille = pour avir la taille réele de notre zone a allouer
-		size_t tailleBlocaAllouer = block -> size - sizeof(size_t); 
+	// on calcule la taille du block free - la taille de de lentet dalloc = pour avir la taille réele de notre zone a allouer
+		int x = verifierTaille(block->size,  size);
 		mem_alloc_block_t *blocAllouee = (mem_alloc_block_t *) block;
 		ptrFreeBlock = block -> next;
-
-		int x = verifierTaille(tailleBlocaAllouer,  size);
 		
 		//taille restante insuffisante pour un bloc vide => on la rajoute a lutilisateur
 		if(!x){
-			blocAllouee -> tailleBlocOccuppe = tailleBlocaAllouer;                       //bloc allouée aura comme taille la taille de la partie a remplir seulmenet sans lentete
+			blocAllouee -> tailleBlocOccuppe = ancienne_taille - sizeof(mem_alloc_block_t) ;                       //bloc allouée aura comme taille la taille de la partie a remplir seulmenet sans lentete
 			if((mem_alloc_block_t *)ptr == blocAllouee){     //si le block cest le premier
 				allocateur -> free_list = ptrFreeBlock;
 			}else{        
@@ -109,19 +106,20 @@ mem_alloc_block_t* mem_init_blocAllouer(mem_free_block_t *block, size_t size  ){
 				ptrPrecedent-> next = ptrFreeBlock;  
 			}
 		}else{
-			blocAllouee -> tailleBlocOccuppe = size;  
+			blocAllouee -> tailleBlocOccuppe = size - sizeof(mem_alloc_block_t);  
+			
+			nouveau = (mem_free_block_t *)((char *)block + size);
+       		nouveau->size = ancienne_taille - size;
+        	nouveau->next = ptrFreeBlock;
 
-			block = (mem_free_block_t *)((char *)block + sizeof(size_t) + size);
-			block->size = tailleBlocaAllouer - size;
-			block -> next = ptrFreeBlock;
 			if((mem_alloc_block_t *)ptr == blocAllouee)
-				allocateur -> free_list = block;
+				allocateur -> free_list = nouveau;
 			else{
 				while((mem_alloc_block_t *)ptr < blocAllouee){
 					ptrPrecedent = ptr;
 					ptr = ptr -> next;
 				}
-				ptrPrecedent-> next = block ;  
+				ptrPrecedent-> next = nouveau ;  
 			}
 		}
 	return blocAllouee + 1; //renvoyer ladresse juste apres len tete a lutilisateur sinon il ecrira sur lentete
@@ -152,7 +150,8 @@ void *mem_alloc(size_t size) {
 		return NULL;
 
 	mem_free_block_t* block = NULL ;
-
+	size = size + sizeof(mem_alloc_block_t);
+	
 	if (allocateur -> algorithme == mem_first_fit)
 		block = mem_first_fit(allocateur -> free_list ,size );
 	else if (allocateur -> algorithme == mem_best_fit)
@@ -185,7 +184,7 @@ size_t mem_get_size(void * zone){
 **/
 void mem_free(void *zone) {
 	
-	if(zone == NULL || zone <  debut_espace || zone >= fin_espace)
+	if(zone == NULL || zone <  debut_espace || zone > (void *)((char *)allocateur + adr_max_size))
 		return;
 
 	//zone cest ladresse de lutilisateur donc ne commence as de l'entet d'ou la soustraction
@@ -207,20 +206,24 @@ void mem_free(void *zone) {
 		ptrPrecedent -> next = blocALiberer;		
 	}
 
-	if(ptrPrecedent != NULL &&(char*)ptrPrecedent + ptrPrecedent->size == (char *)blocALiberer){
-		
-			ptrPrecedent -> size += blocALiberer -> size;
-			ptrPrecedent -> next = blocALiberer -> next;
-			blocALiberer = ptrPrecedent;
-		
-	}
-
-		//dans le cas ou on librer le bloc avant le premier bloc vide de lamemoire
-		// ptr precedent et ptr dans ce cas poiterons vers la meme donnée mais blocALiberer aussi et donc ligne de blocALiberer -> next ecrase la premier
-	if(ptr !=NULL && (char *)blocALiberer + blocALiberer->size == (char *)ptr){
+	//dans le cas ou on librer le bloc avant le premier bloc vide de lamemoire
+	// ptr precedent et ptr dans ce cas poiterons vers la meme donnée mais blocALiberer aussi et donc ligne de blocALiberer -> next ecrase la premier
+	if(ptr !=NULL && (mem_free_block_t *)((char *)blocALiberer + blocALiberer->size )== ptr){
 		blocALiberer -> size += ptr -> size; 
 		blocALiberer -> next =  ptr -> next;
 	} 
+
+	if(ptrPrecedent != NULL &&(mem_free_block_t *)((char*)ptrPrecedent + ptrPrecedent->size) == blocALiberer){
+		ptrPrecedent -> size += blocALiberer -> size;
+		if((mem_free_block_t *)((char *)ptrPrecedent + ptrPrecedent -> size) == ptr){
+			ptrPrecedent -> next = ptr -> next;
+			ptrPrecedent->size += ptr ->size;
+		}else{
+			ptrPrecedent-> next = ptr;
+		}
+	}
+
+
 }
 
 //-------------------------------------------------------------
@@ -261,30 +264,23 @@ void mem_set_fit_handler(mem_fit_function_t *mff) {
 // Stratégies d'allocation
 //-------------------------------------------------------------
 mem_free_block_t *mem_first_fit(mem_free_block_t *first_free_block, size_t wanted_size) {
-    
-	size_t taille;
-	while (first_free_block != NULL) {
-		taille = first_free_block->size - sizeof(mem_alloc_block_t);
-		if (taille >= wanted_size)
-			break;             
+   	while (first_free_block != NULL && first_free_block->size < wanted_size ) {
 		first_free_block = first_free_block->next;
 	}
 	return first_free_block;
-
 }
+
 //-------------------------------------------------------------
 mem_free_block_t *mem_best_fit(mem_free_block_t *first_free_block, size_t wanted_size) {
     
 	size_t meilleurzone = adr_max_size, difference;
 	mem_free_block_t *ptr = NULL;
-	size_t taille;
 
-	while (first_free_block != NULL){
-		taille = first_free_block->size - sizeof(mem_alloc_block_t);
-		if(taille < wanted_size){
+	while (first_free_block != NULL ){
+		if(first_free_block->size < wanted_size){
 			first_free_block = first_free_block->next;
 		}else{
-			difference = taille - wanted_size;
+			difference = first_free_block->size - wanted_size;
 			if(meilleurzone > difference){
 				meilleurzone = difference;
 				ptr = first_free_block;
@@ -300,14 +296,12 @@ mem_free_block_t *mem_worst_fit(mem_free_block_t *first_free_block, size_t wante
     
 	size_t pirezone = 0, difference;
 	mem_free_block_t *ptr = NULL;
-	size_t taille;
 
 	while (first_free_block != NULL){
-		taille = first_free_block->size - sizeof(mem_alloc_block_t);
-		if(taille < wanted_size){
+		if(first_free_block->size < wanted_size){
 			first_free_block = first_free_block->next;			
 		}else{
-			difference = taille - wanted_size;
+			difference = first_free_block->size - wanted_size;
 			if(pirezone <= difference){
 				pirezone = difference;
 				ptr = first_free_block;
