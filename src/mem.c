@@ -62,7 +62,7 @@ void mem_init() {
 	first_free_block->size = mem_space_get_size() - sizeof(allocateur_t);
 	first_free_block->next = NULL;
 
-	allocateur -> algorithme = mem_first_fit;
+	allocateur -> algorithme = mem_best_fit;
 	allocateur -> free_list = first_free_block;
 }
 
@@ -206,22 +206,20 @@ void mem_free(void *zone) {
 		ptrPrecedent -> next = blocALiberer;		
 	}
 
-	//dans le cas ou on librer le bloc avant le premier bloc vide de lamemoire
-	// ptr precedent et ptr dans ce cas poiterons vers la meme donnée mais blocALiberer aussi et donc ligne de blocALiberer -> next ecrase la premier
-	if(ptr !=NULL && (mem_free_block_t *)((char *)blocALiberer + blocALiberer->size )== ptr){
+	if(ptrPrecedent != NULL &&(char*)ptrPrecedent + ptrPrecedent->size == (char *)blocALiberer){
+		
+			ptrPrecedent -> size += blocALiberer -> size;
+			ptrPrecedent -> next = blocALiberer -> next;
+			blocALiberer = ptrPrecedent;
+		
+	}
+
+		//dans le cas ou on librer le bloc avant le premier bloc vide de lamemoire
+		// ptr precedent et ptr dans ce cas poiterons vers la meme donnée mais blocALiberer aussi et donc ligne de blocALiberer -> next ecrase la premier
+	if(ptr !=NULL && (char *)blocALiberer + blocALiberer->size == (char *)ptr){
 		blocALiberer -> size += ptr -> size; 
 		blocALiberer -> next =  ptr -> next;
 	} 
-
-	if(ptrPrecedent != NULL &&(mem_free_block_t *)((char*)ptrPrecedent + ptrPrecedent->size) == blocALiberer){
-		ptrPrecedent -> size += blocALiberer -> size;
-		if((mem_free_block_t *)((char *)ptrPrecedent + ptrPrecedent -> size) == ptr){
-			ptrPrecedent -> next = ptr -> next;
-			ptrPrecedent->size += ptr ->size;
-		}else{
-			ptrPrecedent-> next = ptr;
-		}
-	}
 
 
 }
