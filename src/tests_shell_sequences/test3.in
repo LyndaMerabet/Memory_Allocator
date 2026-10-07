@@ -1,0 +1,32 @@
+a 20
+a 30
+a 40
+M
+f2
+M
+f3
+M
+f1
+M
+a 100
+M
+q
+
+#test sur l'alignement et la fusion après les free
+? Zone occupee, Adresse : 103165108068464, Taille : 32
+Zone occupee, Adresse : 103165108068496, Taille : 40
+Zone occupee, Adresse : 103165108068536, Taille : 48
+Zone libre, Adresse : 103165108068584, Taille : 127864
+? Memoire liberee
+? Zone occupee, Adresse : 103165108068464, Taille : 32
+Zone libre, Adresse : 103165108068496, Taille : 40
+Zone occupee, Adresse : 103165108068536, Taille : 48
+Zone libre, Adresse : 103165108068584, Taille : 127864
+? Memoire liberee
+? Zone occupee, Adresse : 103165108068464, Taille : 32
+Zone libre, Adresse : 103165108068496, Taille : 127952
+? Memoire liberee
+? Zone libre, Adresse : 103165108068464, Taille : 127984
+? Memoire allouee en 24
+? Zone occupee, Adresse : 103165108068464, Taille : 112
+Zone libre, Adresse : 103165108068576, Taille : 127872

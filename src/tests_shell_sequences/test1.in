@@ -1,0 +1,7 @@
+a 128000
+M
+q
+
+#Test allocation : taille supérieure à ce qui est disponible
+? Echec de l'allocation
+? Zone libre, Adresse : 96258260144240, Taille : 127984

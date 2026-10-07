@@ -1,0 +1,9 @@
+a 127976
+M
+q
+
+#test ors d'une allocation d'une zone mémoire et l'espace restant <16 octets 
+taille de l'en tete d'un bloc libre, donc pas possible de créer un nouvel bloc
+
+? Memoire allouee en 24
+? Zone occupee, Adresse : 102253002063984, Taille : 127984
